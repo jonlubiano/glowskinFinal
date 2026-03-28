@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+    body {
+        @apply bg-white text-black antialiased;
+        font-family: 'Inter', sans-serif;
+        /* Or your preferred font */
+    }
+}
+
+@layer components {
+    /* Vintage Fade-in Transition for GlowSkin */
+    .page-transition {
+        animation: vintageFade 0.8s ease-in-out;
+    }
+    @keyframes vintageFade {
+        0% {
+            opacity: 0;
+            filter: grayscale(100%);
+            transform: translateY(5px);
+        }
+        100% {
+            opacity: 1;
+            filter: grayscale(0%);
+            transform: translateY(0);
+        }
+    }
+    /* Minimalist Button Style */
+    .btn-glow {
+        @apply bg-black text-white px-8 py-3 uppercase text-[10px] tracking-[0.3em] font-bold transition-all duration-300 hover: bg-gray-800 active: scale-95;
+    }
+    /* Product Card Hover Effect */
+    .product-image-zoom {
+        @apply transition-transform duration-700 hover: scale-110;
+    }
+}
