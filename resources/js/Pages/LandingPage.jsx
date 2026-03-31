@@ -1,82 +1,127 @@
-import React from 'react';
-import { Head, Link } from '@inertiajs/react';
+import React, { useState } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
 
-export default function LandingPage() {
+export default function LandingPage({ auth }) {
+    const [dropdownOpen, setDropdownOpen] = useState(false);
+
+    const handleLogout = (e) => {
+        e.preventDefault();
+        router.post(route('logout'));
+    };
+
     return (
-        <div className="min-h-screen bg-white font-sans antialiased">
-            <Head title="GlowSkin | Radiant Skin Starts Here" />
+        /* The main wrapper loads your background image from the public folder */
+        <div
+            className="min-h-screen font-sans bg-cover bg-center bg-no-repeat relative"
+            style={{ backgroundImage: "url('/images/bg.png')" }}
+        >
+            <Head title="GlowSkin | Home" />
 
-            {/* Navigation Bar */}
-            <nav className="flex items-center justify-between px-12 py-6 border-b border-gray-50">
-                <div className="text-2xl font-black tracking-tighter uppercase italic">
-                    GlowSkin
-                </div>
+            {/* A semi-transparent overlay to ensure text is perfectly readable against the background photo */}
+            <div className="absolute inset-0 bg-black/35 z-0"></div>
 
-                <div className="hidden md:flex items-center space-x-10">
-                    <Link href="/shop" className="text-[10px] font-bold uppercase tracking-[0.2em] hover:text-sky-500 transition">Shop</Link>
-                    <Link href="#" className="text-[10px] font-bold uppercase tracking-[0.2em] hover:text-sky-500 transition">Routines</Link>
-                    <Link href="#" className="text-[10px] font-bold uppercase tracking-[0.2em] hover:text-sky-500 transition">Tips</Link>
-                    <Link href="#" className="text-[10px] font-bold uppercase tracking-[0.2em] hover:text-sky-500 transition">Newsletter</Link>
-                </div>
+            {/* Content wrapper lifted above the overlay */}
+            <div className="relative z-10 flex flex-col min-h-screen">
 
-                <div className="flex items-center space-x-6">
-                    <button className="text-xl"><i className="ri-search-line"></i></button>
-                    <Link href="/cart" className="text-xl relative">
-                        <i className="ri-shopping-cart-line"></i>
+                {/* Navbar (Made transparent to let the image show through) */}
+                <nav className="flex items-center justify-between px-12 py-6 border-b border-white/10 sticky top-0 bg-transparent backdrop-blur-sm">
+                    {/* Logo in white */}
+                    <Link href="/" className="text-2xl font-black italic tracking-tighter uppercase text-white">
+                        GlowSkin
                     </Link>
-                    <Link href="/admin/login" className="text-xl">
-                        <i className="ri-user-line"></i>
-                    </Link>
-                </div>
-            </nav>
 
-            {/* Hero Section */}
-            <main className="relative w-full h-[calc(100vh-80px)] overflow-hidden flex items-center">
+                    {/* Center Links in white */}
+                    <div className="hidden md:flex items-center space-x-8 text-[10px] font-black uppercase tracking-widest text-white/70">
+                        <Link href="/shop" className="hover:text-white transition">Shop</Link>
+                        <span className="cursor-pointer hover:text-white transition">Routines</span>
+                        <span className="cursor-pointer hover:text-white transition">Tips</span>
+                    </div>
 
-                {/* Background Image: Ensure bg.png is in public/images/ */}
-                <div className="absolute inset-0 z-0">
-                    <img
-                        src="/images/bg.png"
-                        alt="GlowSkin Models"
-                        className="w-full h-full object-cover"
-                    />
-                    {/* Soft Overlay for Text Readability */}
-                    <div className="absolute inset-0 bg-white/10 backdrop-blur-[2px]"></div>
-                </div>
+                    {/* Right Icons */}
+                    <div className="flex items-center space-x-6 relative">
+                        {/* Cart Icon in white */}
+                        <Link href={route('cart.index')} className="relative p-2 rounded-full hover:bg-white/10 transition">
+                            <i className="ri-shopping-cart-2-line text-xl text-white"></i>
+                        </Link>
 
-                {/* Content Overlay */}
-                <div className="relative z-10 max-w-7xl mx-auto px-12 w-full">
-                    <div className="max-w-2xl space-y-8 animate-in fade-in slide-in-from-left-10 duration-1000">
-                        <div className="space-y-4">
-                            <h1 className="text-8xl font-black tracking-tighter leading-[0.9] text-slate-950 uppercase italic">
-                                Radiant Skin <br />
-                                <span className="text-transparent border-t-0 bg-clip-text bg-gradient-to-r from-slate-950 to-slate-500">
-                                    Starts Here
-                                </span>
-                            </h1>
-                            <p className="text-lg text-slate-700 font-medium max-w-md leading-relaxed">
-                                Discover the perfect skincare routine tailored to your unique skin type.
-                                Expert-approved formulas for a glass-skin glow.
-                            </p>
-                        </div>
-
-                        <div className="flex items-center space-x-6 pt-4">
-                            <Link
-                                href="/shop"
-                                className="bg-black text-white px-14 py-5 rounded-full text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-zinc-800 transition-all shadow-2xl shadow-zinc-200 active:scale-95"
+                        {/* User Icon & Dropdown Container */}
+                        <div className="relative">
+                            <button
+                                onClick={() => setDropdownOpen(!dropdownOpen)}
+                                className="focus:outline-none flex items-center justify-center w-10 h-10 bg-white text-slate-900 rounded-full hover:bg-gray-100 transition"
                             >
-                                Shop Now
-                            </Link>
+                                <i className="ri-user-3-line text-lg"></i>
+                            </button>
+
+                            {/* Dropdown Menu */}
+                            {dropdownOpen && (
+                                <>
+                                    <div
+                                        className="fixed inset-0 z-10"
+                                        onClick={() => setDropdownOpen(false)}
+                                    ></div>
+
+                                    <div className="absolute right-0 mt-3 w-48 bg-white border border-gray-100 rounded-2xl shadow-xl shadow-black/5 z-20 py-2">
+
+                                        {auth?.user ? (
+                                            <>
+                                                <div className="px-4 py-2 border-b border-gray-50 text-slate-900">
+                                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Logged in as</p>
+                                                    <p className="text-xs font-black truncate">{auth.user.name}</p>
+                                                </div>
+                                                <button
+                                                    onClick={handleLogout}
+                                                    className="w-full text-left px-4 py-3 text-[10px] font-black uppercase tracking-wider text-red-500 hover:bg-red-50/50 transition"
+                                                >
+                                                    Log Out
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Link
+                                                    href={route('login')}
+                                                    onClick={() => setDropdownOpen(false)}
+                                                    className="block px-4 py-3 text-[10px] font-black uppercase tracking-wider text-slate-700 hover:bg-gray-50 transition"
+                                                >
+                                                    Customer Login
+                                                </Link>
+                                                <Link
+                                                    href={route('register')}
+                                                    onClick={() => setDropdownOpen(false)}
+                                                    className="block px-4 py-3 text-[10px] font-black uppercase tracking-wider text-slate-700 hover:bg-gray-50 transition"
+                                                >
+                                                    Create Account
+                                                </Link>
+                                            </>
+                                        )}
+
+                                        <div className="border-t border-gray-50 my-1"></div>
+
+                                        {/* THE FIX: Added onClick to auto-close the menu upon navigating */}
+                                        <Link
+                                            href={route('admin.login')}
+                                            onClick={() => setDropdownOpen(false)}
+                                            className="block px-4 py-3 text-[10px] font-black uppercase tracking-wider text-slate-500 hover:bg-gray-50 transition"
+                                        >
+                                            Admin Portal
+                                        </Link>
+                                    </div>
+                                </>
+                            )}
                         </div>
                     </div>
-                </div>
+                </nav>
 
-                {/* Vertical Scroll Indicator */}
-                <div className="absolute bottom-10 left-12 flex items-center space-x-4 rotate-90 origin-left">
-                    <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Scroll</span>
-                    <div className="w-12 h-[1px] bg-slate-200"></div>
-                </div>
-            </main>
+                {/* Hero / Page Content */}
+                <main className="flex-1 flex flex-col items-center justify-center max-w-7xl mx-auto px-12 text-center">
+                    <h1 className="text-8xl font-black uppercase italic tracking-tighter mb-4 text-white">
+                        Radiant Skin
+                    </h1>
+                    <p className="text-white/90 text-sm font-medium max-w-lg">
+                        Welcome to GlowSkin. Click the user icon to log in as admin or test sessions.
+                    </p>
+                </main>
+            </div>
         </div>
     );
 }

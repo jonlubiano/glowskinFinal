@@ -4,81 +4,133 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Session;
 use Inertia\Inertia;
 
 class CartController extends Controller
 {
     /**
-     * Display the cart page.
+     * Display the shopping cart.
      */
     public function index()
     {
-        // Get cart from session (default to empty array)
-        $cart = Session::get('cart', []);
+        // 1. Grab cart array from session (looks like: [4 => ['quantity' => 1]])
+        $sessionCart = session()->get('cart', []);
 
+        $cartItems = [];
+        $subtotal = 0;
+
+        // 2. Loop through session product IDs and pull real DB data
+        foreach ($sessionCart as $productId => $details) {
+            $product = Product::find($productId);
+
+            if ($product) {
+                $itemTotal = $product->price * $details['quantity'];
+                $subtotal += $itemTotal;
+
+                $cartItems[] = [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'price' => $product->price,
+                    'image' => $product->image,
+                    'quantity' => $details['quantity'],
+                ];
+            }
+        }
+
+        $shipping = count($cartItems) > 0 ? 5.00 : 0;
+        $tax = $subtotal * 0.10; // 10% estimated sales tax
+        $total = $subtotal + $shipping + $tax;
+
+        // 3. Pass that live mapped array to the Inertia page
         return Inertia::render('Cart', [
-            'cart' => $cart
+            'cartItems' => $cartItems,
+            'summary' => [
+                'subtotal' => round($subtotal, 2),
+                'shipping' => round($shipping, 2),
+                'tax' => round($tax, 2),
+                'total' => round($total, 2)
+            ]
         ]);
     }
 
     /**
-     * Store a product in the cart.
-     * This method is protected by 'auth' middleware in web.php.
+     * Store a new item in the cart.
      */
     public function store(Request $request)
     {
-        // 1. Validate the incoming request
         $request->validate([
             'product_id' => 'required|exists:products,id',
-            'quantity' => 'required|integer|min:1',
+            'quantity' => 'nullable|integer|min:1'
         ]);
 
-        // 2. Find the product
-        $product = Product::findOrFail($request->product_id);
+        $cart = session()->get('cart', []);
+        $id = $request->product_id;
 
-        // 3. Get existing cart or create new one
-        $cart = Session::get('cart', []);
-
-        // 4. Check if product already exists in cart
-        if (isset($cart[$product->id])) {
-            $cart[$product->id]['quantity'] += $request->quantity;
+        if (isset($cart[$id])) {
+            $cart[$id]['quantity']++;
         } else {
-            // Add new item with design-relevant data
-            $cart[$product->id] = [
-                "id" => $product->id,
-                "name" => $product->name,
-                "quantity" => $request->quantity,
-                "price" => $product->price,
-                "image" => $product->image,
-                "brand" => $product->brand ?? 'GlowSkin'
+            $cart[$id] = [
+                "quantity" => $request->quantity ?? 1
             ];
         }
 
-        // 5. Save updated cart back to session
-        Session::put('cart', $cart);
+        session()->put('cart', $cart);
 
-        /**
-         * LOGIC:
-         * If the user clicked "Buy Now", you might want to redirect them
-         * straight to the checkout or cart page.
-         * If they just clicked "Add to Cart", you can redirect back.
-         */
-        return redirect()->route('cart.index')->with('success', 'Product added to cart!');
+        return back();
     }
 
     /**
-     * Remove item from cart.
+     * Remove an item from the cart.
      */
     public function destroy($id)
     {
-        $cart = Session::get('cart', []);
+        $cart = session()->get('cart', []);
 
         if (isset($cart[$id])) {
             unset($cart[$id]);
-            Session::put('cart', $cart);
+            session()->put('cart', $cart);
         }
 
-        return redirect()->back();
+        return back();
+    }
+
+    /**
+     * Handle the final "Place Order" submission.
+     */
+    public function checkout(Request $request)
+    {
+        session()->forget('cart');
+        return redirect()->route('success');
+    }
+
+    /**
+     * NEW METHOD ADDED HERE
+     * Display the order summary/checkout page for a specific product.
+     */
+    public function summary($productId)
+    {
+        // 1. Find the product in the database by its ID or throw a 404
+        $product = Product::findOrFail($productId);
+
+        $shipping = 5.00;
+        $tax = $product->price * 0.10; // 10% estimated sales tax
+        $total = $product->price + $shipping + $tax;
+
+        // 2. Render that beautiful OrderSummary page and pass the data to it
+        return Inertia::render('OrderSummary', [
+            'product' => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'price' => $product->price,
+                'image' => $product->image,
+                'description' => $product->description
+            ],
+            'summary' => [
+                'subtotal' => round($product->price, 2),
+                'shipping' => round($shipping, 2),
+                'tax' => round($tax, 2),
+                'total' => round($total, 2)
+            ]
+        ]);
     }
 }

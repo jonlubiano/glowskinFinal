@@ -4,23 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\Order; // Added this import to stop the VS Code error!
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\Auth;
 
 class AdminController extends Controller
 {
-    /**
-     * Show the Admin Login page.
-     */
     public function login()
     {
         return Inertia::render('Admin/Login');
     }
 
-    /**
-     * Handle the admin login submission.
-     */
     public function authenticate(Request $request)
     {
         $credentials = $request->validate([
@@ -28,57 +23,79 @@ class AdminController extends Controller
             'password' => ['required'],
         ]);
 
-        // Uses the 'admin' guard configured in config/auth.php
         if (Auth::guard('admin')->attempt($credentials)) {
             $request->session()->regenerate();
-
-            return redirect()->intended('/admin/dashboard');
+            return redirect()->intended(route('admin.dashboard'));
         }
 
         return back()->withErrors([
             'email' => 'The provided credentials do not match our records.',
-        ]);
+        ])->onlyInput('email');
     }
 
-    /**
-     * Show the Admin Dashboard with analytics.
-     */
     public function dashboard()
     {
         return Inertia::render('Admin/Dashboard');
     }
 
-    /**
-     * Show the Product Portfolio & Ordering table.
-     */
     public function products()
     {
-        // Fetches products and adds SKUs/Stock levels for the admin table
+        $products = Product::latest()->get();
         return Inertia::render('Admin/Products', [
-            'products' => Product::all()->map(function($product) {
-                return [
-                    'id' => $product->id,
-                    'brand' => $product->brand,
-                    'name' => $product->name,
-                    'price' => $product->price,
-                    'image' => $product->image_path,
-                    'sku' => strtoupper(substr($product->brand, 0, 3)) . '-' . $product->id,
-                    'stock' => rand(10, 50), // Simulated stock for your "Stock Level" column
-                ];
-            })
+            'products' => $products
         ]);
     }
 
-    /**
-     * Handle Admin Logout.
-     */
+    public function storeProduct(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'brand' => 'required|string|max:255',
+            'category' => 'required|string|max:255',
+            'price' => 'required|numeric|min:0',
+            'description' => 'nullable|string',
+            'image' => 'nullable|string',
+        ]);
+
+        Product::create([
+            'name' => $request->name,
+            'brand' => $request->brand,
+            'category' => $request->category,
+            'price' => $request->price,
+            'description' => $request->description,
+            'image' => $request->image ?? 'moisturizing-cream.png',
+        ]);
+
+        return redirect()->route('admin.products')->with('success', 'Product created successfully!');
+    }
+
+    public function orders()
+    {
+        // Now that the Order model is imported, we can call it directly!
+        $orders = Order::with('products')->latest()->get();
+
+        return Inertia::render('Admin/Orders', [
+            'orders' => $orders
+        ]);
+    }
+
+    public function reviews()
+    {
+        $reviews = [
+            ['id' => 1, 'customer' => 'Alice', 'rating' => 5, 'comment' => 'Perfect for my sensitive skin!', 'date' => 'Mar 31, 2026'],
+            ['id' => 2, 'customer' => 'Bob', 'rating' => 4, 'comment' => 'Very hydrating but a bit pricey.', 'date' => 'Mar 28, 2026'],
+        ];
+
+        return Inertia::render('Admin/Reviews', [
+            'reviews' => $reviews
+        ]);
+    }
+
     public function logout(Request $request)
     {
         Auth::guard('admin')->logout();
-
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-
-        return redirect('/admin/login');
+        return redirect()->route('home');
     }
 }
