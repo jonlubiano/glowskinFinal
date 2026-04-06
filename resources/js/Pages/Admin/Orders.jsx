@@ -1,10 +1,10 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
 
-export default function Orders({ orders }) {
+export default function Orders({ orders = [] }) {
     return (
         <div className="min-h-screen bg-white font-sans text-slate-900 flex">
-            <Head title="GlowSkin | Orders" />
+            <Head title="GlowSkin | Customer Orders" />
 
             {/* Sidebar Navigation */}
             <aside className="w-64 border-r border-gray-100 flex flex-col p-6 fixed h-full bg-white">
@@ -45,8 +45,8 @@ export default function Orders({ orders }) {
 
                     <div className="bg-white border border-gray-100 rounded-3xl p-8 shadow-sm">
                         {orders.length === 0 ? (
-                            <div className="text-center py-20">
-                                <div className="text-4xl text-gray-200 mb-4">🛒</div>
+                            <div className="text-center py-20 flex flex-col items-center justify-center">
+                                <span className="text-3xl mb-3">🛒</span>
                                 <p className="text-xs font-black uppercase tracking-wider text-gray-400">No orders placed yet</p>
                             </div>
                         ) : (
@@ -64,38 +64,29 @@ export default function Orders({ orders }) {
                                 <tbody>
                                     {orders.map((order) => (
                                         <tr key={order.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition">
-                                            <td className="py-5 px-4 font-black text-sm">#{order.id}</td>
-                                            <td className="py-5 px-4 text-sm font-bold text-slate-700">{order.customer_name || order.customer}</td>
-
-                                            {/* Loops through linked products if they exist */}
-                                            <td className="py-5 px-4 text-xs font-medium text-slate-600">
-                                                {order.products && order.products.length > 0 ? (
-                                                    <ul className="list-disc list-inside space-y-1">
-                                                        {order.products.map((product, index) => (
-                                                            <li key={index}>
-                                                                <span className="font-bold">{product.name}</span>
-                                                                <span className="text-gray-400"> (x{product.pivot?.quantity || 1})</span>
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-                                                ) : (
-                                                    <span className="text-gray-300 italic">No items listed</span>
-                                                )}
+                                            <td className="py-4 px-4 font-black text-sm text-slate-900">#{order.id}</td>
+                                            <td className="py-4 px-4 font-bold text-slate-800 text-sm">{order.customer_name}</td>
+                                            <td className="py-4 px-4">
+                                                <ul className="space-y-1">
+                                                    {order.items.map((item, index) => (
+                                                        <li key={index} className="text-xs font-bold text-gray-600">
+                                                            <span className="font-black text-black">• {item.name}</span>
+                                                            <span className="text-gray-400"> (x{item.qty})</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
                                             </td>
-
-                                            <td className="py-5 px-4 font-black text-sm">${parseFloat(order.total).toFixed(2)}</td>
-                                            <td className="py-5 px-4">
-                                                <span className={`text-[10px] font-black uppercase tracking-wider px-3 py-1.5 rounded-full ${
-                                                    order.status === 'Paid'
-                                                        ? 'bg-green-50 text-green-600'
-                                                        : 'bg-yellow-50 text-yellow-600'
+                                            <td className="py-4 px-4 font-black text-sm text-slate-900">${parseFloat(order.total).toFixed(2)}</td>
+                                            <td className="py-4 px-4">
+                                                <span className={`text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full ${
+                                                    order.status === 'Pending'
+                                                    ? 'bg-amber-50 text-amber-600'
+                                                    : 'bg-green-50 text-green-600'
                                                 }`}>
                                                     {order.status}
                                                 </span>
                                             </td>
-                                            <td className="py-5 px-4 text-xs text-gray-400 font-bold">
-                                                {order.created_at ? new Date(order.created_at).toLocaleDateString() : order.date}
-                                            </td>
+                                            <td className="py-4 px-4 text-xs font-bold text-gray-400">{order.date}</td>
                                         </tr>
                                     ))}
                                 </tbody>

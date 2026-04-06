@@ -8,25 +8,17 @@ use Inertia\Inertia;
 
 class CartController extends Controller
 {
-    /**
-     * Display the shopping cart.
-     */
     public function index()
     {
-        // 1. Grab cart array from session (looks like: [4 => ['quantity' => 1]])
         $sessionCart = session()->get('cart', []);
-
         $cartItems = [];
         $subtotal = 0;
 
-        // 2. Loop through session product IDs and pull real DB data
         foreach ($sessionCart as $productId => $details) {
             $product = Product::find($productId);
-
             if ($product) {
                 $itemTotal = $product->price * $details['quantity'];
                 $subtotal += $itemTotal;
-
                 $cartItems[] = [
                     'id' => $product->id,
                     'name' => $product->name,
@@ -38,10 +30,9 @@ class CartController extends Controller
         }
 
         $shipping = count($cartItems) > 0 ? 5.00 : 0;
-        $tax = $subtotal * 0.10; // 10% estimated sales tax
+        $tax = $subtotal * 0.10;
         $total = $subtotal + $shipping + $tax;
 
-        // 3. Pass that live mapped array to the Inertia page
         return Inertia::render('Cart', [
             'cartItems' => $cartItems,
             'summary' => [
@@ -53,9 +44,6 @@ class CartController extends Controller
         ]);
     }
 
-    /**
-     * Store a new item in the cart.
-     */
     public function store(Request $request)
     {
         $request->validate([
@@ -69,64 +57,77 @@ class CartController extends Controller
         if (isset($cart[$id])) {
             $cart[$id]['quantity']++;
         } else {
-            $cart[$id] = [
-                "quantity" => $request->quantity ?? 1
-            ];
+            $cart[$id] = ["quantity" => $request->quantity ?? 1];
         }
 
         session()->put('cart', $cart);
-
         return back();
     }
 
-    /**
-     * Remove an item from the cart.
-     */
     public function destroy($id)
     {
         $cart = session()->get('cart', []);
-
         if (isset($cart[$id])) {
             unset($cart[$id]);
             session()->put('cart', $cart);
         }
-
         return back();
     }
 
-    /**
-     * Handle the final "Place Order" submission.
-     */
     public function checkout(Request $request)
     {
         session()->forget('cart');
         return redirect()->route('success');
     }
 
-    /**
-     * NEW METHOD ADDED HERE
-     * Display the order summary/checkout page for a specific product.
-     */
-    public function summary($productId)
+    public function summary(Request $request)
     {
-        // 1. Find the product in the database by its ID or throw a 404
-        $product = Product::findOrFail($productId);
+        $cartItems = [];
+        $subtotal = 0;
 
-        $shipping = 5.00;
-        $tax = $product->price * 0.10; // 10% estimated sales tax
-        $total = $product->price + $shipping + $tax;
-
-        // 2. Render that beautiful OrderSummary page and pass the data to it
-        return Inertia::render('OrderSummary', [
-            'product' => [
+        // "Buy Now" flow (ignores active cart session)
+        if ($request->has('product')) {
+            $product = Product::findOrFail($request->product);
+            $subtotal = $product->price;
+            $cartItems[] = [
                 'id' => $product->id,
                 'name' => $product->name,
                 'price' => $product->price,
                 'image' => $product->image,
-                'description' => $product->description
-            ],
+                'quantity' => 1,
+            ];
+        }
+        // "Cart Checkout" flow (pulls everything mapped in session)
+        else {
+            $sessionCart = session()->get('cart', []);
+            if (empty($sessionCart)) {
+                return redirect()->route('shop.index')->with('error', 'Your cart is empty.');
+            }
+
+            foreach ($sessionCart as $productId => $details) {
+                $product = Product::find($productId);
+                if ($product) {
+                    $itemTotal = $product->price * $details['quantity'];
+                    $subtotal += $itemTotal;
+                    $cartItems[] = [
+                        'id' => $product->id,
+                        'name' => $product->name,
+                        'price' => $product->price,
+                        'image' => $product->image,
+                        'quantity' => $details['quantity'],
+                    ];
+                }
+            }
+        }
+
+        $shipping = 5.00;
+        $tax = $subtotal * 0.10;
+        $total = $subtotal + $shipping + $tax;
+
+        return Inertia::render('OrderSummary', [
+            'cartItems' => $cartItems,
             'summary' => [
-                'subtotal' => round($product->price, 2),
+                'subtotal' => round($subtotal, 2),
                 'shipping' => round($shipping, 2),
                 'tax' => round($tax, 2),
                 'total' => round($total, 2)

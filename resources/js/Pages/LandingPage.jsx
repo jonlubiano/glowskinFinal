@@ -33,8 +33,7 @@ export default function LandingPage({ auth }) {
                     {/* Center Links in white */}
                     <div className="hidden md:flex items-center space-x-8 text-[10px] font-black uppercase tracking-widest text-white/70">
                         <Link href="/shop" className="hover:text-white transition">Shop</Link>
-                        <span className="cursor-pointer hover:text-white transition">Routines</span>
-                        <span className="cursor-pointer hover:text-white transition">Tips</span>
+
                     </div>
 
                     {/* Right Icons */}

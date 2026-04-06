@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
 
-export default function Products({ products }) {
+export default function Products({ products = [] }) {
     const [showModal, setShowModal] = useState(false);
 
-    // Added category to the state
-    const { data, setData, post, processing, errors, reset } = useForm({
+    // useForm hook with delete method destructured as 'destroy'
+    const { data, setData, post, delete: destroy, processing, errors, reset } = useForm({
         name: '',
         brand: '',
         category: '',
         price: '',
         description: '',
-        image: ''
+        image: '' // Keeping this as a simple text string
     });
 
     const handleSubmit = (e) => {
@@ -22,6 +22,12 @@ export default function Products({ products }) {
                 reset();
             }
         });
+    };
+
+    const handleDelete = (id, name) => {
+        if (confirm(`Are you sure you want to delete "${name}"?`)) {
+            destroy(route('admin.products.destroy', id));
+        }
     };
 
     return (
@@ -95,7 +101,11 @@ export default function Products({ products }) {
                                         <tr key={product.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition">
                                             <td className="py-4 px-4">
                                                 <div className="w-12 h-12 bg-gray-50 rounded-xl flex items-center justify-center p-2 border border-gray-100">
-                                                    <img src={`/images/${product.image}`} alt={product.name} className="max-h-full object-contain" />
+                                                    <img
+                                                        src={`/images/${product.image}`}
+                                                        alt={product.name}
+                                                        className="max-h-full object-contain"
+                                                    />
                                                 </div>
                                             </td>
                                             <td className="py-4 px-4 font-bold text-slate-800 text-sm">{product.name}</td>
@@ -103,8 +113,18 @@ export default function Products({ products }) {
                                             <td className="py-4 px-4 text-xs font-black uppercase tracking-wider text-gray-400">{product.category || '—'}</td>
                                             <td className="py-4 px-4 font-black text-sm">${parseFloat(product.price).toFixed(2)}</td>
                                             <td className="py-4 px-4 text-right space-x-3">
-                                                <button className="text-[10px] font-black uppercase tracking-wider text-gray-400 hover:text-black transition">Edit</button>
-                                                <button className="text-[10px] font-black uppercase tracking-wider text-gray-400 hover:text-red-500 transition">Delete</button>
+                                                <Link
+                                                    href={route('admin.products.edit', product.id)}
+                                                    className="text-[10px] font-black uppercase tracking-wider text-gray-400 hover:text-black transition"
+                                                >
+                                                    Edit
+                                                </Link>
+                                                <button
+                                                    onClick={() => handleDelete(product.id, product.name)}
+                                                    className="text-[10px] font-black uppercase tracking-wider text-gray-400 hover:text-red-500 transition"
+                                                >
+                                                    Delete
+                                                </button>
                                             </td>
                                         </tr>
                                     ))}
@@ -135,7 +155,6 @@ export default function Products({ products }) {
                                 {errors.brand && <p className="text-xs text-red-500 mt-1">{errors.brand}</p>}
                             </div>
 
-                            {/* Added Category Input */}
                             <div>
                                 <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 block mb-1">Category</label>
                                 <input type="text" value={data.category} onChange={e => setData('category', e.target.value)} className="w-full border-gray-100 rounded-xl text-sm p-3 bg-gray-50/50 focus:border-black focus:ring-0" placeholder="e.g., Sunscreen, Serum" />
@@ -151,11 +170,13 @@ export default function Products({ products }) {
                             <div>
                                 <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 block mb-1">Image Filename</label>
                                 <input type="text" value={data.image} onChange={e => setData('image', e.target.value)} className="w-full border-gray-100 rounded-xl text-sm p-3 bg-gray-50/50 focus:border-black focus:ring-0" placeholder="e.g., skin1004.png" />
+                                {errors.image && <p className="text-xs text-red-500 mt-1">{errors.image}</p>}
                             </div>
 
                             <div>
                                 <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 block mb-1">Description</label>
                                 <textarea value={data.description} onChange={e => setData('description', e.target.value)} className="w-full border-gray-100 rounded-xl text-sm p-3 bg-gray-50/50 focus:border-black focus:ring-0 h-24" placeholder="Brief product description..."></textarea>
+                                {errors.description && <p className="text-xs text-red-500 mt-1">{errors.description}</p>}
                             </div>
 
                             <div className="flex space-x-3 pt-4">

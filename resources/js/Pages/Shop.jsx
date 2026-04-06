@@ -15,7 +15,6 @@ export default function Shop({ products }) {
                 <div className="hidden md:flex items-center space-x-10">
                     <Link href="/" className="text-[10px] font-bold uppercase tracking-[0.2em] hover:text-sky-500 transition">Home</Link>
                     <Link href="/shop" className="text-[10px] font-bold uppercase tracking-[0.2em] text-sky-500 transition underline underline-offset-8">Shop</Link>
-                    <Link href="#" className="text-[10px] font-bold uppercase tracking-[0.2em] hover:text-sky-500 transition">Routines</Link>
                 </div>
 
                 <div className="flex items-center space-x-6">

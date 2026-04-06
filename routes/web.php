@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\CartController;
-use App\Http\Controllers\CheckoutController; // ADDED: Imported your new controller
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Admin\AdminController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -19,6 +19,9 @@ Route::get('/', function () {
 
 Route::get('/shop', [ProductController::class, 'index'])->name('shop.index');
 Route::get('/product/{product}', [ProductController::class, 'show'])->name('product.show');
+
+// CLICKABLE HERO NAVS: Pointing to the ProductController
+
 
 Route::get('/dashboard', function () {
     return redirect()->route('shop.index');
@@ -41,17 +44,17 @@ Route::middleware('auth')->group(function () {
     // Removing from the cart
     Route::delete('/cart/{product}', [CartController::class, 'destroy'])->name('cart.destroy');
 
-    // The Direct Checkout/Order Summary page
-    Route::get('/order-summary/{product}', [CartController::class, 'summary'])->name('order.summary');
+    // The order summary page (No wildcards so it reads the cart cleanly)
+    Route::get('/order-summary', [CartController::class, 'summary'])->name('order.summary');
 
-    // UPDATED: Points to CheckoutController instead of CartController to save the order properly!
+    // Points to CheckoutController to process orders
     Route::post('/checkout', [CheckoutController::class, 'placeOrder'])->name('checkout.process');
-});
 
-// The final success landing page
-Route::get('/order-confirmed', function () {
-    return Inertia::render('Success');
-})->name('success');
+    // The final success landing page secured behind auth
+    Route::get('/order-confirmed', function () {
+        return Inertia::render('Success');
+    })->name('success');
+});
 
 
 /*
@@ -60,7 +63,6 @@ Route::get('/order-confirmed', function () {
 |--------------------------------------------------------------------------
 */
 
-// THE FIX: Pushes any physical visits of `/admin` straight to the admin login portal
 Route::redirect('/admin', '/admin/login');
 
 Route::prefix('admin')->group(function () {
@@ -75,7 +77,7 @@ Route::prefix('admin')->group(function () {
     Route::middleware('auth:admin')->group(function () {
         Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
 
-        // Products Management
+        // Products Management - Explicitly named to match your frontend route() helpers
         Route::get('/products', [AdminController::class, 'products'])->name('admin.products');
         Route::get('/products/create', [AdminController::class, 'createProduct'])->name('admin.products.create');
         Route::post('/products', [AdminController::class, 'storeProduct'])->name('admin.products.store');
@@ -83,20 +85,13 @@ Route::prefix('admin')->group(function () {
         Route::put('/products/{product}', [AdminController::class, 'updateProduct'])->name('admin.products.update');
         Route::delete('/products/{product}', [AdminController::class, 'destroyProduct'])->name('admin.products.destroy');
 
-        // FIXED: Pointing these to the Controller so they can load database data!
         Route::get('/orders', [AdminController::class, 'orders'])->name('admin.orders');
         Route::get('/reviews', [AdminController::class, 'reviews'])->name('admin.reviews');
 
-        // Settings can remain static if it doesn't need database data yet
         Route::get('/settings', function () { return Inertia::render('Admin/Settings'); })->name('admin.settings');
 
         Route::post('/logout', [AdminController::class, 'logout'])->name('admin.logout');
     });
 });
 
-/*
-|--------------------------------------------------------------------------
-| Authentication Routes (Breeze)
-|--------------------------------------------------------------------------
-*/
 require __DIR__.'/auth.php';

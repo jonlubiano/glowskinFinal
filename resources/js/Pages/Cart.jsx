@@ -10,14 +10,15 @@ export default function Cart({ cartItems = [], summary = { subtotal: 0, shipping
     };
 
     const handleCheckout = () => {
-        router.post(route('checkout.process'));
+        if (cartItems.length > 0) {
+            router.get(route('order.summary'));
+        }
     };
 
     return (
         <div className="min-h-screen bg-white font-sans text-slate-900">
             <Head title="GlowSkin | Shopping Cart" />
 
-            {/* Navbar */}
             <nav className="flex items-center justify-between px-12 py-6 border-b border-gray-50">
                 <Link href="/" className="text-2xl font-black italic tracking-tighter uppercase">
                     GlowSkin
@@ -29,7 +30,6 @@ export default function Cart({ cartItems = [], summary = { subtotal: 0, shipping
 
             <main className="max-w-7xl mx-auto px-12 py-16 grid grid-cols-1 lg:grid-cols-3 gap-16">
 
-                {/* Left Side: Items List */}
                 <div className="lg:col-span-2">
                     <div className="flex items-center justify-between mb-8">
                         <h1 className="text-4xl font-black uppercase italic tracking-tighter">Cart</h1>
@@ -78,7 +78,6 @@ export default function Cart({ cartItems = [], summary = { subtotal: 0, shipping
                     )}
                 </div>
 
-                {/* Right Side: Order Summary */}
                 <div>
                     <div className="bg-gray-50/50 rounded-3xl p-8 sticky top-32 border border-gray-100/50">
                         <div className="flex justify-between items-center mb-6">
