@@ -55,10 +55,7 @@ export default function Dashboard() {
                             <span>Reviews</span>
                         </Link>
 
-                        <Link href="/admin/settings" className={getNavLinkClass('/admin/settings')}>
-                            <i className="ri-settings-3-line text-lg"></i>
-                            <span>Settings</span>
-                        </Link>
+                      
                     </nav>
                 </div>
 
